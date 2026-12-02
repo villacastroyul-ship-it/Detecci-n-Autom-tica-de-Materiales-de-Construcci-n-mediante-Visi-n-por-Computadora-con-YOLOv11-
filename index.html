@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detección Automática de Materiales presentes durante
+trabajos de
+Albañilería. | YOLOv11</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        :root {
+    
+        --primario: #6B21A8;
+        --secundario: #7C3AED;
+        --oscuro: #1D2939;
+        --claro: #F9FAFB;
+        --gris: #EAECF0;
+        --exito: #00B42A;
+        --alerta: #FF7D00;
+        --borde-radio: 12px;
+        --sombra: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        body {
+            background-color: #F7F8FA;
+            color: var(--oscuro);
+            line-height: 1.7;
+        }
+        header {
+            background: linear-gradient(135deg, var(--primario), var(--secundario));
+            color: white;
+            text-align: center;
+            padding: 60px 20px;
+            position: relative;
+            overflow: hidden;
+
+        }
+        header::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+            top: -200px;
+            right: -100px;
+        }
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 1;
+        }
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+        nav {
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav ul {
+            list-style: none;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        nav a {
+            display: block;
+            padding: 16px 24px;
+            color: var(--oscuro);
+            text-decoration: none;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: all 0.25s ease;
+        }
+        nav a:hover {
+            color: var(--primario);
+            border-bottom: 3px solid var(--primario);
+        }
+        .contenedor {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        section {
+            margin: 48px 0;
+        }
+        h2 {
+            font-size: 1.5rem;
+            color: var(--oscuro);
+            margin-bottom: 24px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid var(--primario);
+            display: inline-block;
+        }
+        h3 {
+            font-size: 1.15rem;
+            color: var(--primario);
+            margin: 20px 0 12px;
+        }
+        .card {
+            background: white;
+            padding: 32px;
+            border-radius: var(--borde-radio);
+            box-shadow: var(--sombra);
+            margin-bottom: 24px;
+        }
+        .card h2 {
+            border-bottom: none;
+            padding-bottom: 0;
+            display: block;
+            border-left: 4px solid var(--primario);
+            padding-left: 16px;
+            margin-left: -16px;
+        }
+        .problema {
+            background: linear-gradient(to right, #EFF6FF, #F0F7FF);
+            border-left: 5px solid var(--primario);
+            padding: 24px;
+            border-radius: 0 8px 8px 0;
+        }
+        .objetivos-lista, .procedimiento-lista {
+            list-style: none;
+            margin-top: 16px;
+        }
+        .objetivos-lista li, .procedimiento-lista li {
+            padding: 10px 0 10px 32px;
+            position: relative;
+            border-bottom: 1px solid var(--gris);
+        }
+        .objetivos-lista li:before {
+            content: "🎯";
+            position: absolute;
+            left: 0;
+        }
+        .procedimiento-lista li:before {
+            content: "✓";
+            position: absolute;
+            left: 8px;
+            font-weight: bold;
+            color: var(--primario);
+        }
+        .sub-lista {
+            list-style: decimal;
+            margin: 10px 0 0 24px;
+        }
+        .sub-lista li {
+            padding: 6px 0;
+            border-bottom: none;
+        }
+        
+        /* === BARRA DE IMÁGENES HORIZONTAL === */
+        .barra-imagenes {
+            display: flex;
+            overflow-x: auto;
+            gap: 20px;
+            padding: 20px 0;
+            scrollbar-width: thin;
+             align-items: stretch;
+        }
+        .barra-imagenes::-webkit-scrollbar {
+            height: 8px;
+        }
+        .barra-imagenes::-webkit-scrollbar-thumb {
+            background: #CCCCCC;
+            border-radius: 4px;
+        }
+        .imagen-item {
+            flex: 0 0 260px;
+            background: white;
+            border-radius: var(--borde-radio);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-self: stretch;
+        }
+        .imagen-item:hover {
+            transform: translateY(-5px);
+        }
+        .imagen-item img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            background: var(--gris);
+        }
+        .imagen-descripcion {
+            padding: 14px;
+            font-size: 0.9rem;
+            color: var(--oscuro);
+        }
+        
+        /* === MÉTRICAS Y RESULTADOS === */
+        .metricas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 24px;
+        }
+        .metrica-card {
+            background: linear-gradient(135deg, #F0FDF4, #DCFCE7);
+            padding: 24px;
+            border-radius: var(--borde-radio);
+            text-align: center;
+        }
+        .metrica-card.valor {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--exito);
+        }
+        .metrica-card.etiqueta {
+            color: #166534;
+            margin-top: 6px;
+        }
+        
+        footer {
+            background: var(--oscuro);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+        }
+        .separador {
+            height: 2px;
+            background: linear-gradient(to right, transparent, var(--primario), transparent);
+            margin: 40px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Detección Automática de Materiales de Construcción</h1>
+    <p>Modelo basado en YOLOv11 para identificación en tiempo real</p>
+</header>
+
+<nav>
+    <ul>
+        <li><a href="#integrantes">Integrantes</a></li>
+        <li><a href="#problema">Problema</a></li>
+        <li><a href="#clases">Clases Detectadas</a></li>
+        <li><a href="#objetivos">Objetivos</a></li>
+        <li><a href="#procedimiento">Procedimiento</a></li>
+        <li><a href="#resultados">Resultados</a></li>
+        <li><a href="#interpretacion">Interpretación Técnica</a></li>
+
+    </ul>
+</nav>
+
+<div class="contenedor">
+        <!-- INTEGRANTES DEL GRUPO -->
+    <section id="integrantes" class="card">
+        <h2>👥 Integrantes del Grupo</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+            <div style="background: #F9FAFB; padding: 20px; border-radius: 8px; border-left: 4px solid #165DFF;">
+                <strong style="font-size: 1rem;">Castro Villanueva Yul Airton</strong>
+                <p style="font-size: 0.9rem; color: #666; margin-top: 6px;">Código: U24218971</p>
+            </div>
+            <div style="background: #F9FAFB; padding: 20px; border-radius: 8px; border-left: 4px solid #165DFF;">
+                <strong style="font-size: 1rem;">Crisanto Valencia Korianka Yasumi</strong>
+                <p style="font-size: 0.9rem; color: #666; margin-top: 6px;">Código: U24208417</p>
+            </div>
+            <div style="background: #F9FAFB; padding: 20px; border-radius: 8px; border-left: 4px solid #165DFF;">
+                <strong style="font-size: 1rem;">Juarez Litano Antony Daniel</strong>
+                <p style="font-size: 0.9rem; color: #666; margin-top: 6px;">Código: U24201705</p>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- PROBLEMA -->
+    <section id="problema" class="card">
+        <h2>📌 Planteamiento del Problema</h2>
+        <div class="problema">
+            <p>En los trabajos de albañilería intervienen materiales y herramientas de distinta naturaleza que deben estar disponibles en el momento correcto. El control de qué hay en la zona de trabajo se hace, por lo general, de forma manual y visual: alguien revisa, cuenta y anota.</p>
+            <p style="margin-top: 12px;">Este proceso consume tiempo, depende de la atención de la persona y es propenso a omisiones o errores de conteo.</p>
+            <p style="margin-top: 16px; font-weight: 500; color: var(--primario);">Se plantea entonces la pregunta: ¿es posible identificar automáticamente, a partir de imágenes y video, los materiales presentes durante un trabajo de albañilería? El proyecto responde para tres objetos representativos.</p>
+        </div>
+    </section>
+
+        <!-- CLASES DETECTADAS -->
+    <section id="clases" class="card">
+        <h2>📦 Clases Detectadas</h2>
+        <p style="margin-bottom: 20px;">El sistema está entrenado para identificar los siguientes objetos:</p>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+            <div style="background: linear-gradient(135deg, #EFF6FF, #F0F7FF); padding: 24px; border-radius: 10px; border-left: 4px solid #165DFF;">
+                <h4 style="font-size: 1.1rem; color: #165DFF; margin-bottom: 8px;">🧱 Brick</h4>
+                <p style="color: #4B5563; font-size: 0.95rem;">Ladrillo King Kong de 18 huecos</p>
+            </div>
+            <div style="background: linear-gradient(135deg, #FFF7ED, #FFEDD5); padding: 24px; border-radius: 10px; border-left: 4px solid #F97316;">
+                <h4 style="font-size: 1.1rem; color: #C2410C; margin-bottom: 8px;">Brick Trowel</h4>
+                <p style="color: #4B5563; font-size: 0.95rem;">Badilejo</p>
+            </div>
+            <div style="background: linear-gradient(135deg, #F0FDF4, #DCFCE7); padding: 24px; border-radius: 10px; border-left: 4px solid #22C55E;">
+                <h4 style="font-size: 1.1rem; color: #166534; margin-bottom: 8px;">📏 Tape_Measure</h4>
+                <p style="color: #4B5563; font-size: 0.95rem;">Huinca / Cinta métrica</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- OBJETIVOS -->
+    <section id="objetivos" class="card">
+        <h2>🎯 Objetivos del Proyecto</h2>
+        
+        <h3>Objetivo General</h3>
+        <p>Desarrollar un modelo de detección de objetos basado en YOLO11 capaz de identificar ladrillos King Kong de 18 huecos, huinchas y badilejos en imágenes y video de trabajos de albañilería.</p>
+        
+        <h3>Objetivos Específicos</h3>
+        <ul class="sub-lista">
+            <li>Construir un dataset propio de imágenes de los tres objetos y anotarlo con bounding boxes en Roboflow.</li>
+            <li>Preprocesar y dividir el dataset en conjuntos de entrenamiento, validación y prueba.</li>
+            <li>Entrenar un modelo YOLO11 en Roboflow.</li>
+            <li>Evaluar el modelo con métricas estándar (precisión, recall, mAP y matriz de confusión).</li>
+            <li>Probar el modelo con imágenes y cámara en tiempo real desde Visual Studio Code.</li>
+        </ul>
+    </section>
+
+    <!-- PROCEDIMIENTO -->
+    <section id="procedimiento" class="card">
+        <h2>🔬 Procedimiento</h2>
+        <ol class="sub-lista">
+            <li>Instalación de librerías: ultralytics (YOLO11) y Roboflow para descargar el dataset.</li>
+            <li>Descarga del dataset: se trajo la versión v1 desde Roboflow en formato YOLO, que incluye el archivo data.yaml con las rutas y los nombres de las clases.</li>
+            <li>Carga del modelo base: se cargó un modelo YOLO11 preentrenado con COCO como punto de partida.</li>
+            <li>Entrenamiento: se ajustó el modelo con las imágenes de entrenamiento, validando en cada época con el conjunto de validación.</li>
+            <li>Evaluación: se analizaron las métricas y las curvas generadas por Ultralytics y se conservó el mejor modelo (best.pt / weights.pt).</li>
+            <li>Predicción: se usó el modelo entrenado para detectar objetos en imágenes y en video en tiempo real desde Visual Studio Code.</li>
+        </ol>
+
+        <h3 style="margin-top: 36px;">📸 Registro del Procedimiento</h3>
+        <p style="margin-bottom: 12px;">A continuación se muestran las etapas desarrolladas durante el proyecto:</p>
+        
+        <!-- BARRA HORIZONTAL DE 8 IMÁGENES -->
+        <div class="barra-imagenes">
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-26 194234.png" alt="Paso 1">
+                <div class="imagen-descripcion">1. Carga y revisión de materiales</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 173833.png" alt="Paso 2">
+                <div class="imagen-descripcion">2. Creación de clases</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-26 215859.png" alt="Paso 3">
+                <div class="imagen-descripcion">3. Anotación de objetos en Roboflow</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-26 194710.png" alt="Paso 4">
+                <div class="imagen-descripcion">4. División de datos: entrenamiento, validación y prueba</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 173248.png" alt="Paso 5">
+                <div class="imagen-descripcion">5. Configuración del entrenamiento en Roboflow</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-28 221053.png" alt="Paso 6">
+                <div class="imagen-descripcion">6. Ejecución del entrenamiento</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 174448.png" alt="Paso 7">
+                <div class="imagen-descripcion">7. Descarga del modelo entrenado (.pt)</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 174746.png" alt="Paso 8">
+                <div class="imagen-descripcion">8. Configuración en visual studio code</div>
+            </div>
+            <div class="imagen-item">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 122306.png" alt="Paso 9">
+                <div class="imagen-descripcion">9. Ejecución en tiempo real con DroidCam</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="separador"></div>
+
+    <!-- RESULTADOS -->
+    <section id="resultados" class="card">
+        <h2>📊 Resultados</h2>
+        
+        
+        <h3 style="margin-top: 36px;">📷 Ejecución y Pruebas del Sistema</h3>
+        <p style="margin-bottom: 12px;">El sistema fue probado en diferentes condiciones. A continuación se muestran capturas de los resultados:</p>
+        
+        <!-- FILA 1: 3 IMÁGENES -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 24px 0;">
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164239.png" alt="Resultado 1">
+                <div class="imagen-descripcion">Detección correcta de un solo objeto: Ladrillo King Kong 18 huecos</div>
+            </div>
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164931.png" alt="Resultado 2">
+                <div class="imagen-descripcion">Detección correcta: Badilejo</div>
+            </div>
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164942.png" alt="Resultado 3">
+                <div class="imagen-descripcion">Detección correcta: Huincha</div>
+            </div>
+        </div>
+
+        <!-- FILA 2: 3 IMÁGENES -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 24px;">
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164218.png" alt="Resultado 4">
+                <div class="imagen-descripcion">Detección de dos objetos en un mismo espacio</div>
+            </div>
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164159.png" alt="Resultado 5">
+                <div class="imagen-descripcion">Detección de dos objetos en un mismo espacio</div>
+            </div>
+            <div class="imagen-item" style="flex: none;">
+                <img src="Imagenes/Captura de pantalla 2026-11-30 164135.png" alt="Resultado 6">
+                <div class="imagen-descripcion">Detección de tres objetos simultáneamente</div>
+            </div>
+        </div>
+    </section>
+
+       <!-- INTERPRETACIÓN TÉCNICA -->
+    <section id="interpretacion" class="card">
+        <h2>🔬 Interpretación Técnica</h2>
+        <p style="margin-bottom: 24px;">El modelo fue evaluado con métricas estándar de detección de objetos. A continuación se presentan los resultados obtenidos:</p>
+        
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 28px 0;">
+            <div style="background: #EFF6FF; padding: 24px; border-radius: 10px; text-align: center; border-top: 4px solid #2563EB;">
+                <div style="font-size: 1.6rem; font-weight: bold; color: #1E40AF;">97.2%</div>
+                <div style="font-size: 0.95rem; color: #3B82F6; margin-top: 6px;">mAP@50</div>
+            </div>
+            <div style="background: #F0FDF4; padding: 24px; border-radius: 10px; text-align: center; border-top: 4px solid #22C55E;">
+                <div style="font-size: 1.6rem; font-weight: bold; color: #16A34A;">99.1%</div>
+                <div style="font-size: 0.95rem; color: #15803D; margin-top: 6px;">Precisión</div>
+            </div>
+            <div style="background: #FFF7ED; padding: 24px; border-radius: 10px; text-align: center; border-top: 4px solid #F97316;">
+                <div style="font-size: 1.6rem; font-weight: bold; color: #C2410C;">98.1%</div>
+                <div style="font-size: 0.95rem; color: #EA580C; margin-top: 6px;">Recall</div>
+            </div>
+            <div style="background: #FAF5FF; padding: 24px; border-radius: 10px; text-align: center; border-top: 4px solid #8B5CF6;">
+                <div style="font-size: 1.6rem; font-weight: bold; color: #7E22CE;">98.6%</div>
+                <div style="font-size: 0.95rem; color: #9333EA; margin-top: 6px;">F1-Score</div>
+            </div>
+        </div>
+        
+        <p style="margin-bottom: 12px;">El modelo alcanzó un <strong>mAP@50 de 97.2%</strong>, lo que indica que aprende correctamente las características de los tres objetos. Con una <strong>precisión de 99.1%</strong>, casi nunca confunde un objeto con otro, y con un <strong>recall de 98.1%</strong> detecta la gran mayoría de lo que aparece en escena. El <strong>F1-Score de 98.6%</strong> confirma que el modelo es equilibrado y confiable.</p>
+        <p>Estos resultados demuestran que el conjunto de datos fue adecuado y que YOLOv11 es una herramienta efectiva para identificar materiales de construcción en tiempo real. Las pequeñas variaciones que pueden presentarse en video en vivo se deben a la calidad de imagen e iluminación, y se pueden mejorar ajustando el umbral de confianza del modelo.</p>
+    </section>
+
+
+
+
+</div><footer>
+    <p style="font-size: 1.1rem; font-weight: 500;">🏗️ Detección Automática de Materiales de Construcción</p>
+    <p style="margin-top: 8px; opacity: 0.7;">Proyecto de Visión por Computador — 2026</p>
+</footer></body>
+</html>
+    
