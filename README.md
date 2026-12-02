@@ -1,0 +1,2 @@
+# Detecci-n-Autom-tica-de-Materiales-de-Construcci-n-mediante-Visi-n-por-Computadora-con-YOLOv11-
+Este proyecto aplica la técnica de detección de objetos a la albañilería. Se construyó un dataset propio con tres objetos:  ladrillo King Kong de 18 huecos, huincha y badilejo, se anotó y se entrenó un modelo de  detección en la plataforma Roboflow, y se probó mediante un script en Visual Studio Code y  adicionalmente se creó una página HTML.
